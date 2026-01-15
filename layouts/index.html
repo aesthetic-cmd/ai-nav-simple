@@ -1,0 +1,71 @@
+{{ $tools := .Site.Data.tools }}
+<!doctype html>
+<html lang="zh-CN">
+{{ partial "head.html" . }}
+<body>
+<header class="site-header">
+  <h1>{{ .Site.Title }}</h1>
+  <div class="search-wrap">
+    <input id="search" placeholder="搜索工具，按回车">
+    <select id="tagfilter"><option value="">全部标签</option></select>
+  </div>
+</header>
+
+<main>
+  <div id="grid" class="grid"></div>
+</main>
+
+{{ partial "footer.html" . }}
+
+<script>
+const tools = {{ $tools | jsonify }};
+const grid = document.getElementById('grid');
+const tagfilter = document.getElementById('tagfilter');
+const searchInput = document.getElementById('search');
+
+function uniqueTags(list){
+  const s = new Set();
+  list.forEach(t=>t.tags.forEach(tag=>s.add(tag)));
+  return Array.from(s).sort();
+}
+function render(list){
+  if(!list || list.length===0){ grid.innerHTML = '<p class="empty">未找到结果</p>'; return; }
+  grid.innerHTML = list.map(t=>`
+    <a class="card" href="${t.url}" target="_blank" rel="noopener">
+      <div class="card-head">
+        <div class="card-title">${t.name}</div>
+      </div>
+      <div class="card-body">${t.description}</div>
+      <div class="card-tags">${t.tags.map(tag=>'<span>'+tag+'</span>').join('')}</div>
+    </a>
+  `).join('');
+}
+
+render(tools);
+
+// 填充标签下拉
+const tags = uniqueTags(tools);
+tags.forEach(tag=>{
+  const opt = document.createElement('option'); opt.value=tag; opt.textContent=tag; tagfilter.appendChild(opt);
+});
+
+// 初始化 Fuse
+const fuse = new Fuse(tools, {keys:['name','description','tags'],threshold:0.4});
+
+// 搜索与标签组合逻辑
+function applyFilters(){
+  const q = searchInput.value.trim();
+  const tag = tagfilter.value;
+  let results = tools;
+  if(q) results = fuse.search(q).map(r=>r.item);
+  if(tag) results = results.filter(t=>t.tags.includes(tag));
+  render(results);
+}
+
+searchInput.addEventListener('keydown', e=>{ if(e.key==='Enter') applyFilters(); });
+tagfilter.addEventListener('change', applyFilters);
+</script>
+
+<script src="/fuse.min.js"></script>
+</body>
+</html>

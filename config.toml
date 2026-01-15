@@ -1,0 +1,5 @@
+baseURL = "https://your-domain.com"
+languageCode = "zh-cn"
+title = "AI 导航"
+theme = "simple-nav"
+disableKinds = ["taxonomy", "taxonomyTerm"]
